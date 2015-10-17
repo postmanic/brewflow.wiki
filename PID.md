@@ -1,3 +1,43 @@
+void init_pid() {  
+  ts_ticks = (int)((ts * 1000.0) / T_50MSEC);  
+  if (ts_ticks > TWENTY_SECONDS) {  
+    ts_ticks = TWENTY_SECONDS;  
+  }  
+  if (ti == 0.0) {  
+    k0 = 0.0;  
+  }
+  else {  
+    k0 = kc * ts / ti;  
+  }  
+  k1 = kc * td / ts;  
+  lpf1 = (2.0 * k_lpf - ts) / (2.0 * k_lpf + ts);  
+  lpf2 = ts / (2.0 * k_lpf + ts);  
+}  
+
+void update_pid() {  
+  double ek;  
+  double lpf;  
+  ek = target_temp_1 - temp_1;  
+  if (vrg){  
+    pp = kc * (xk_1 - temp_1);  
+    pi = k0 * ek;  
+    pd = k1 * (2.0 * xk_1 - temp_1 - xk_2);  
+    heat_1_speed += pp + pi + pd;  
+  }  
+  else {   
+    heat_1_speed = pp = pi = pd = 0.0;   
+  }  
+  xk_2 = xk_1;  
+  xk_1 = temp_1;  
+  if (heat_1_speed > GMA_HLIM) {  
+    heat_1_speed = GMA_HLIM;  
+  }  
+  else if (heat_1_speed < GMA_LLIM) {  
+    heat_1_speed = GMA_LLIM;  
+  }
+  analogWrite(heat_1, heat_1_speed);  
+}   
+
 There are a few remarks to make about this implementation:  
 
 The function is called once every TS seconds, with Ts being set to 20 seconds in my brewing program. It means that a new value for the PID controller output is calculated every 20 seconds.  
